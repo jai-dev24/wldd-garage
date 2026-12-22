@@ -11,7 +11,12 @@ export async function GET(request: NextRequest) {
   const next = safeNext(searchParams.get("next"));
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
-  if (!data?.claims?.sub) {
+  let signedIn = Boolean(data?.claims?.sub);
+  if (signedIn && searchParams.get("fresh")) {
+    await supabase.auth.signOut();
+    signedIn = false;
+  }
+  if (!signedIn) {
     const { error } = await supabase.auth.signInAnonymously();
     if (error) {
       return NextResponse.redirect(`${origin}/auth/denied?reason=${encodeURIComponent("Demo is busy, try again in a minute: " + error.message)}`);

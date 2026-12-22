@@ -3,7 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isAllowedEmail } from "@/lib/constants";
-import { isGuestClaims } from "@/lib/demo";
+import { DEMO_MODE, isGuestClaims } from "@/lib/demo";
 
 export type CurrentUser = {
   id: string;
@@ -35,7 +35,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 /** Same as getCurrentUser, but sends signed-out visitors to /login. */
 export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  // Demo: a guest wiped by the nightly reset simply gets a new guest account.
+  if (!user) redirect(DEMO_MODE ? "/auth/guest?fresh=1" : "/login");
   if (!user.is_active) redirect("/auth/denied?why=deactivated");
   return user;
 }
